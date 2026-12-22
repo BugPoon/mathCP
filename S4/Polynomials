@@ -1,0 +1,1368 @@
+<!DOCTYPE html>
+<html lang="zh-HK">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>多項式的除法、餘式定理及因式定理</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Noto Sans TC & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+TC:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Inter"', '"Noto Sans TC"', 'sans-serif'],
+            math: ['"Times New Roman"', '"Cambria Math"', 'Georgia', 'serif']
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body {
+      font-family: 'Inter', 'Noto Sans TC', sans-serif;
+      background-color: #f8fafc;
+      color: #0f172a;
+      -webkit-tap-highlight-color: transparent;
+    }
+    .math-expr {
+      font-family: 'Times New Roman', 'Cambria Math', Georgia, serif;
+      letter-spacing: 0.02em;
+    }
+    .step-locked {
+      opacity: 0.55;
+      pointer-events: none;
+      filter: grayscale(0.35);
+    }
+    .step-unlocked {
+      animation: slideFadeIn 0.38s cubic-bezier(0.16, 1, 0.3, 1);
+    }
+    @keyframes slideFadeIn {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .pulse-ring {
+      animation: pulseRing 2s infinite;
+    }
+    @keyframes pulseRing {
+      0% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0.35); }
+      70% { box-shadow: 0 0 0 8px rgba(37, 99, 235, 0); }
+      100% { box-shadow: 0 0 0 0 rgba(37, 99, 235, 0); }
+    }
+    /* 長除法直式括號線 */
+    .ld-bracket {
+      border-top: 2.5px solid #334155;
+      border-left: 2.5px solid #334155;
+      border-top-left-radius: 10px;
+    }
+    .ld-subline {
+      border-bottom: 2px solid #475569;
+    }
+    input[type="number"]::-webkit-inner-spin-button,
+    input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+    /* 憑證紋理 */
+    .ticket-bg {
+      background: linear-gradient(135deg, #0f172a 0%, #1e293b 50%, #0f172a 100%);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- 頂部固定導覽列與進度條 -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+    <div class="max-w-4xl mx-auto px-3 sm:px-6 pt-2.5 pb-2">
+      <div class="flex items-center justify-between gap-2 mb-2">
+        <div class="flex items-center gap-2 min-w-0">
+          <div class="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center font-bold text-sm shrink-0 shadow-sm">
+            f(x)
+          </div>
+          <div class="min-w-0">
+            <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate">多項式除法、餘式與因式定理</h1>
+            <p class="text-[11px] text-slate-500 hidden sm:block">香港高中數學（核心課程）課前預習互動網頁</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <span class="text-xs font-semibold px-2.5 py-1 rounded-full bg-slate-100 text-slate-700" id="hint-counter-badge">
+            提示次數：0
+          </span>
+          <button onclick="openStudentModal()" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-blue-50 text-blue-700 border border-blue-200 hover:bg-blue-100 transition">
+            學生資料
+          </button>
+        </div>
+      </div>
+
+      <!-- 4 大關卡 + 憑證 進度列 -->
+      <nav class="flex items-center gap-1.5 sm:gap-2 overflow-x-auto pb-1 no-scrollbar" aria-label="關卡進度">
+        <button id="nav-lv1" onclick="switchLevel(1)" class="flex-1 min-w-[78px] px-2 py-1.5 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1 bg-blue-600 text-white border-blue-600 shadow-sm">
+          <span>L1 長除法</span>
+        </button>
+        <button id="nav-lv2" onclick="switchLevel(2)" class="flex-1 min-w-[78px] px-2 py-1.5 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1 bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed" disabled>
+          <span>🔒 L2 餘式</span>
+        </button>
+        <button id="nav-lv3" onclick="switchLevel(3)" class="flex-1 min-w-[78px] px-2 py-1.5 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1 bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed" disabled>
+          <span>🔒 L3 因式</span>
+        </button>
+        <button id="nav-lv4" onclick="switchLevel(4)" class="flex-1 min-w-[82px] px-2 py-1.5 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1 bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed" disabled>
+          <span>🔒 DSE 特區</span>
+        </button>
+        <button id="nav-lv5" onclick="switchLevel(5)" class="flex-1 min-w-[76px] px-2 py-1.5 rounded-xl text-xs font-bold border transition flex items-center justify-center gap-1 bg-slate-100 text-slate-400 border-slate-200 cursor-not-allowed" disabled>
+          <span>🔒 憑證</span>
+        </button>
+      </nav>
+
+      <!-- 統一視覺化色彩圖例列 -->
+      <div class="mt-1.5 pt-1.5 border-t border-slate-100 flex flex-wrap items-center justify-center gap-x-4 gap-y-1 text-[11px] sm:text-xs font-semibold">
+        <span class="flex items-center gap-1.5 text-blue-600"><span class="w-2.5 h-2.5 rounded-full bg-blue-600"></span>被除式 <span class="math-expr">f(x)</span></span>
+        <span class="flex items-center gap-1.5 text-orange-600"><span class="w-2.5 h-2.5 rounded-full bg-orange-600"></span>除式 <span class="math-expr">(x − a)</span></span>
+        <span class="flex items-center gap-1.5 text-emerald-600"><span class="w-2.5 h-2.5 rounded-full bg-emerald-600"></span>商式 <span class="math-expr">Q(x)</span></span>
+        <span class="flex items-center gap-1.5 text-rose-600"><span class="w-2.5 h-2.5 rounded-full bg-rose-600"></span>餘數 <span class="math-expr">R</span></span>
+      </div>
+    </div>
+  </header>
+
+  <!-- 主要內容區 -->
+  <main class="flex-1 max-w-4xl w-full mx-auto px-3 sm:px-6 py-5 sm:py-7 space-y-6">
+
+    <!-- 學生資料彈窗（選填） -->
+    <div id="student-modal" class="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm hidden items-center justify-center p-4">
+      <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-xl border border-slate-200">
+        <h2 class="text-lg font-bold text-slate-900 mb-1">填寫學生資料（選填）</h2>
+        <p class="text-xs text-slate-500 mb-4">資料將顯示於最後的「預習完成憑證」，方便截圖交功課。你亦可稍後再補填。</p>
+        <div class="space-y-3">
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">班別（例如：4A）</label>
+            <input id="input-class" type="text" placeholder="例：4A" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">學號（例如：12）</label>
+            <input id="input-no" type="text" placeholder="例：12" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-slate-700 mb-1">姓名（例如：陳大文）</label>
+            <input id="input-name" type="text" placeholder="例：陳大文" class="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none" />
+          </div>
+        </div>
+        <div class="mt-5 flex gap-2">
+          <button onclick="saveStudentInfo()" class="flex-1 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-700 transition">儲存並繼續</button>
+          <button onclick="closeStudentModal()" class="px-4 py-2.5 rounded-xl bg-slate-100 text-slate-700 font-semibold text-sm hover:bg-slate-200 transition">略過</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==========================================
+         LEVEL 1：多項式的長除法
+    =========================================== -->
+    <section id="level-1" class="space-y-5">
+      <!-- 關卡標題卡 -->
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-blue-100 text-blue-700">Level 1</span>
+          <span class="text-xs text-slate-500">完成條件：完成 Step 1.1 → 1.3</span>
+        </div>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">多項式的長除法（Long Division）</h2>
+        <p class="text-sm text-slate-600 mt-1">先學會「缺項補 0」，再利用直式除法找出商式與餘數。</p>
+        <div class="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200 text-center">
+          <p class="text-xs text-slate-500 mb-1">本關題目：</p>
+          <p class="text-xl sm:text-2xl font-bold math-expr">
+            <span class="text-blue-600">(2x³ − 5x + 1)</span>
+            <span class="text-slate-500 mx-2">÷</span>
+            <span class="text-orange-600">(x − 2)</span>
+          </p>
+        </div>
+      </div>
+
+      <!-- Step 1.1：補項檢查 -->
+      <div id="l1-step1" class="bg-white rounded-2xl p-5 shadow-sm border-2 border-blue-200 step-unlocked">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center font-bold">1</span>
+            Step 1.1：缺項檢查（Pre-check）
+          </h3>
+          <span id="badge-l1s1" class="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">進行中</span>
+        </div>
+        <p class="text-sm text-slate-700 mb-3">
+          觀察被除式 <span class="math-expr font-bold text-blue-600">2x³ − 5x + 1</span>（由最高次方降冪排列）。<br/>
+          在進行直式長除法前，它缺了哪一項？我們必須補上甚麼？
+        </p>
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5" id="l1s1-options">
+          <button onclick="checkL1S1('wrong1')" class="p-3 rounded-xl border border-slate-200 bg-slate-50 hover:border-blue-400 font-bold math-expr text-slate-800 transition">+ 0x³</button>
+          <button onclick="checkL1S1('correct')" class="p-3 rounded-xl border border-slate-200 bg-slate-50 hover:border-blue-400 font-bold math-expr text-slate-800 transition">+ 0x²</button>
+          <button onclick="checkL1S1('wrong2')" class="p-3 rounded-xl border border-slate-200 bg-slate-50 hover:border-blue-400 font-bold math-expr text-slate-800 transition">+ 0x</button>
+          <button onclick="checkL1S1('wrong3')" class="p-3 rounded-xl border border-slate-200 bg-slate-50 hover:border-blue-400 font-bold text-slate-800 transition">不缺項</button>
+        </div>
+        <div id="hint-l1s1" class="mt-3 hidden"></div>
+      </div>
+
+      <!-- Step 1.2：填空式長除法 -->
+      <div id="l1-step2" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 step-locked">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-slate-400 text-white text-xs flex items-center justify-center font-bold" id="num-l1s2">2</span>
+            Step 1.2：逐行填空式長除法
+          </h3>
+          <span id="badge-l1s2" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">🔒 待解鎖</span>
+        </div>
+        <p class="text-xs sm:text-sm text-slate-600 mb-4">補項後被除式寫作 <span class="math-expr font-bold text-blue-600">2x³ + 0x² − 5x + 1</span>。請由上而下逐格填入係數，每答對一格即自動解鎖下一行。</p>
+
+        <!-- 直式長除法視覺介面 -->
+        <div class="overflow-x-auto pb-2">
+          <div class="inline-block min-w-[340px] mx-auto bg-slate-50 rounded-2xl p-4 sm:p-5 border border-slate-200 math-expr text-base sm:text-lg">
+            <div class="grid grid-cols-[88px_64px_64px_64px_64px] items-center gap-y-2 text-right">
+              <!-- 商式行 -->
+              <div></div>
+              <div></div>
+              <div class="flex items-center justify-end gap-0.5 text-emerald-600 font-bold">
+                <input id="ld-q1" type="text" inputmode="decimal" placeholder="?" class="w-10 h-9 text-center rounded-lg border-2 border-emerald-400 bg-white text-emerald-700 font-bold outline-none focus:ring-2 focus:ring-emerald-300" />
+                <span>x²</span>
+              </div>
+              <div class="flex items-center justify-end gap-0.5 text-emerald-600 font-bold" id="ld-q2-wrap">
+                <span>+</span>
+                <input id="ld-q2" type="text" inputmode="decimal" placeholder="?" class="w-9 h-9 text-center rounded-lg border border-slate-300 bg-slate-100 text-emerald-700 font-bold outline-none" disabled />
+                <span>x</span>
+              </div>
+              <div class="flex items-center justify-end gap-0.5 text-emerald-600 font-bold" id="ld-q3-wrap">
+                <span>+</span>
+                <input id="ld-q3" type="text" inputmode="decimal" placeholder="?" class="w-9 h-9 text-center rounded-lg border border-slate-300 bg-slate-100 text-emerald-700 font-bold outline-none" disabled />
+              </div>
+
+              <!-- 被除式行 -->
+              <div class="text-orange-600 font-bold pr-2 text-right">x − 2</div>
+              <div class="ld-bracket pt-1.5 pl-2 font-bold text-blue-600">2x³</div>
+              <div class="border-t-[2.5px] border-slate-700 pt-1.5 font-bold text-blue-600">+ 0x²</div>
+              <div class="border-t-[2.5px] border-slate-700 pt-1.5 font-bold text-blue-600">− 5x</div>
+              <div class="border-t-[2.5px] border-slate-700 pt-1.5 font-bold text-blue-600">+ 1</div>
+
+              <!-- 第一減法行 -->
+              <div id="ld-row1" class="contents opacity-30">
+                <div class="text-xs text-slate-400 pr-2">(−)</div>
+                <div class="ld-subline pb-1 text-slate-600">2x³</div>
+                <div class="ld-subline pb-1 text-slate-600">− 4x²</div>
+                <div></div>
+                <div></div>
+              </div>
+
+              <!-- 第一餘項行 -->
+              <div id="ld-row2" class="contents opacity-30">
+                <div></div>
+                <div></div>
+                <div class="flex items-center justify-end gap-0.5 font-bold text-slate-800 pt-1">
+                  <input id="ld-r1" type="text" inputmode="decimal" placeholder="?" class="w-10 h-9 text-center rounded-lg border border-slate-300 bg-slate-100 font-bold outline-none" disabled />
+                  <span>x²</span>
+                </div>
+                <div class="text-blue-600 pt-1">− 5x</div>
+                <div></div>
+              </div>
+
+              <!-- 第二減法行 -->
+              <div id="ld-row3" class="contents opacity-30">
+                <div class="text-xs text-slate-400 pr-2">(−)</div>
+                <div></div>
+                <div class="ld-subline pb-1 text-slate-600">4x²</div>
+                <div class="ld-subline pb-1 text-slate-600">− 8x</div>
+                <div></div>
+              </div>
+
+              <!-- 第二餘項行 -->
+              <div id="ld-row4" class="contents opacity-30">
+                <div></div>
+                <div></div>
+                <div></div>
+                <div class="flex items-center justify-end gap-0.5 font-bold text-slate-800 pt-1">
+                  <input id="ld-r2" type="text" inputmode="decimal" placeholder="?" class="w-10 h-9 text-center rounded-lg border border-slate-300 bg-slate-100 font-bold outline-none" disabled />
+                  <span>x</span>
+                </div>
+                <div class="text-blue-600 pt-1">+ 1</div>
+              </div>
+
+              <!-- 第三減法行 -->
+              <div id="ld-row5" class="contents opacity-30">
+                <div class="text-xs text-slate-400 pr-2">(−)</div>
+                <div></div>
+                <div></div>
+                <div class="ld-subline pb-1 text-slate-600">3x</div>
+                <div class="ld-subline pb-1 text-slate-600">− 6</div>
+              </div>
+
+              <!-- 最終餘數行 -->
+              <div id="ld-row6" class="contents opacity-30">
+                <div></div>
+                <div></div>
+                <div></div>
+                <div class="text-xs text-rose-600 font-sans font-bold pt-1">餘數 R =</div>
+                <div class="flex items-center justify-end pt-1">
+                  <input id="ld-rem" type="text" inputmode="decimal" placeholder="?" class="w-12 h-9 text-center rounded-lg border border-slate-300 bg-slate-100 text-rose-600 font-bold outline-none" disabled />
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 當前小步驟操作列 -->
+        <div class="mt-3 flex flex-wrap items-center justify-between gap-3 bg-blue-50/70 rounded-xl p-3 border border-blue-100">
+          <p id="ld-prompt" class="text-sm font-semibold text-slate-800">
+            第 1 步：<span class="text-orange-600 math-expr">x</span> 乘甚麼等於 <span class="text-blue-600 math-expr">2x³</span>？請填入商式第一項係數。
+          </p>
+          <button id="ld-check-btn" onclick="checkLDStep()" class="px-4 py-2 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-700 transition shrink-0">
+            檢查此步
+          </button>
+        </div>
+        <div id="hint-l1s2" class="mt-3 hidden"></div>
+      </div>
+
+      <!-- Step 1.3：除法恆等式配對 -->
+      <div id="l1-step3" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 step-locked">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-slate-400 text-white text-xs flex items-center justify-center font-bold" id="num-l1s3">3</span>
+            Step 1.3：除法恆等式配對
+          </h3>
+          <span id="badge-l1s3" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">🔒 待解鎖</span>
+        </div>
+        <p class="text-sm text-slate-700 mb-3">點選下方對應的顏色方塊，完成除法恆等式（Division Algorithm）：</p>
+
+        <!-- 恆等式槽位 -->
+        <div class="p-4 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-center gap-2 text-sm sm:text-base font-bold math-expr">
+          <button onclick="clearIdentitySlot(0)" id="id-slot-0" class="min-w-[110px] px-3 py-2 rounded-xl border-2 border-dashed border-blue-400 bg-blue-50 text-blue-700 text-xs sm:text-sm">被除式 ?</button>
+          <span class="text-slate-500">≡</span>
+          <button onclick="clearIdentitySlot(1)" id="id-slot-1" class="min-w-[82px] px-3 py-2 rounded-xl border-2 border-dashed border-orange-400 bg-orange-50 text-orange-700 text-xs sm:text-sm">除式 ?</button>
+          <span class="text-slate-500">×</span>
+          <button onclick="clearIdentitySlot(2)" id="id-slot-2" class="min-w-[110px] px-3 py-2 rounded-xl border-2 border-dashed border-emerald-400 bg-emerald-50 text-emerald-700 text-xs sm:text-sm">商式 ?</button>
+          <span class="text-slate-500">+</span>
+          <button onclick="clearIdentitySlot(3)" id="id-slot-3" class="min-w-[54px] px-3 py-2 rounded-xl border-2 border-dashed border-rose-400 bg-rose-50 text-rose-700 text-xs sm:text-sm">餘數 ?</button>
+        </div>
+
+        <!-- 選項方塊池 -->
+        <div class="mt-4 flex flex-wrap items-center justify-center gap-2.5" id="id-choices">
+          <button onclick="pickIdentityChip('q')" class="px-3.5 py-2 rounded-xl bg-emerald-600 text-white font-bold math-expr text-sm shadow-sm hover:opacity-90 transition">2x² + 4x + 3</button>
+          <button onclick="pickIdentityChip('r')" class="px-3.5 py-2 rounded-xl bg-rose-600 text-white font-bold math-expr text-sm shadow-sm hover:opacity-90 transition">7</button>
+          <button onclick="pickIdentityChip('f')" class="px-3.5 py-2 rounded-xl bg-blue-600 text-white font-bold math-expr text-sm shadow-sm hover:opacity-90 transition">2x³ − 5x + 1</button>
+          <button onclick="pickIdentityChip('d')" class="px-3.5 py-2 rounded-xl bg-orange-600 text-white font-bold math-expr text-sm shadow-sm hover:opacity-90 transition">(x − 2)</button>
+        </div>
+
+        <div class="mt-4 flex justify-center">
+          <button onclick="checkL1S3()" class="px-5 py-2.5 rounded-xl bg-blue-600 text-white font-bold text-sm hover:bg-blue-700 transition">確認恆等式</button>
+        </div>
+        <div id="hint-l1s3" class="mt-3 hidden"></div>
+      </div>
+
+      <!-- 解鎖 Level 2 按鈕 -->
+      <div id="l1-complete-bar" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 step-unlocked">
+        <div>
+          <p class="font-bold text-emerald-800">🎉 恭喜完成 Level 1：多項式長除法！</p>
+          <p class="text-xs text-emerald-700">接下來你將發現一個不用長除法也能求餘數的捷徑。</p>
+        </div>
+        <button onclick="switchLevel(2)" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm shadow-sm hover:bg-emerald-700 transition pulse-ring">
+          解鎖並進入 Level 2 →
+        </button>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         LEVEL 2：餘式定理
+    =========================================== -->
+    <section id="level-2" class="space-y-5 hidden">
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-100 text-orange-700">Level 2</span>
+          <span class="text-xs text-slate-500">完成條件：完成 Step 2.1 → 2.4</span>
+        </div>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">餘式定理（Remainder Theorem）</h2>
+        <p class="text-sm text-slate-600 mt-1">透過觀察與代入數值，理解為何不用做長除法都能直接算出餘數！</p>
+      </div>
+
+      <!-- Step 2.1：觀察與對比 -->
+      <div id="l2-step1" class="bg-white rounded-2xl p-5 shadow-sm border-2 border-blue-200 step-unlocked">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center font-bold">1</span>
+            Step 2.1：觀察與對比
+          </h3>
+          <span id="badge-l2s1" class="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">進行中</span>
+        </div>
+        <div class="grid sm:grid-cols-2 gap-4">
+          <div class="p-4 rounded-xl bg-rose-50 border border-rose-200">
+            <p class="text-xs font-bold text-rose-700 mb-1">剛才 Level 1 長除法結果</p>
+            <p class="text-sm text-slate-700 math-expr">
+              <span class="text-blue-600 font-bold">2x³ − 5x + 1</span> ÷ <span class="text-orange-600 font-bold">(x − 2)</span>
+            </p>
+            <p class="mt-2 text-lg font-extrabold text-rose-600 math-expr">餘數 R = 7</p>
+          </div>
+          <div class="p-4 rounded-xl bg-blue-50 border border-blue-200">
+            <p class="text-xs font-bold text-blue-700 mb-1">試試直接代入 x = 2：</p>
+            <p class="text-sm text-slate-700 math-expr mb-2">
+              f(2) = 2(2)³ − 5(2) + 1
+            </p>
+            <div class="flex items-center gap-2">
+              <span class="font-bold math-expr text-blue-700">f(2) =</span>
+              <input id="l2s1-input" type="text" inputmode="decimal" placeholder="?" class="w-20 px-3 py-1.5 rounded-lg border border-blue-300 bg-white font-bold text-center outline-none focus:ring-2 focus:ring-blue-400" />
+              <button onclick="checkL2S1()" class="px-3.5 py-1.5 rounded-lg bg-blue-600 text-white font-bold text-sm hover:bg-blue-700 transition">檢查</button>
+            </div>
+          </div>
+        </div>
+        <div id="hint-l2s1" class="mt-3 hidden"></div>
+      </div>
+
+      <!-- Step 2.2：概念連結 -->
+      <div id="l2-step2" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 step-locked">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-slate-400 text-white text-xs flex items-center justify-center font-bold" id="num-l2s2">2</span>
+            Step 2.2：概念連結
+          </h3>
+          <span id="badge-l2s2" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">🔒 待解鎖</span>
+        </div>
+        <p class="text-sm text-slate-700 mb-3">你發現 <span class="math-expr font-bold text-blue-600">f(2)</span> 的數值（7）與左邊的甚麼一樣？</p>
+        <div class="grid grid-cols-3 gap-2.5">
+          <button onclick="checkL2S2('q')" class="p-3 rounded-xl border border-slate-200 bg-slate-50 hover:border-blue-400 font-bold text-slate-800 transition">商式 Q(x)</button>
+          <button onclick="checkL2S2('r')" class="p-3 rounded-xl border border-slate-200 bg-slate-50 hover:border-blue-400 font-bold text-slate-800 transition">餘數 R</button>
+          <button onclick="checkL2S2('d')" class="p-3 rounded-xl border border-slate-200 bg-slate-50 hover:border-blue-400 font-bold text-slate-800 transition">除式 (x − 2)</button>
+        </div>
+        <div id="hint-l2s2" class="mt-3 hidden"></div>
+        <!-- 重點卡（答對後顯示） -->
+        <div id="remainder-theorem-card" class="hidden mt-4 p-4 rounded-xl bg-amber-50 border border-amber-300 step-unlocked">
+          <p class="text-xs font-extrabold text-amber-800 uppercase tracking-wide mb-1">💡 餘式定理重點卡（Remainder Theorem）</p>
+          <p class="text-sm sm:text-base text-slate-800 font-semibold">
+            當多項式 <span class="math-expr text-blue-600 font-bold">f(x)</span> 除以 <span class="math-expr text-orange-600 font-bold">(x − a)</span> 時，
+            <span class="text-rose-600 font-bold">餘數 R = <span class="math-expr">f(a)</span></span>。
+          </p>
+          <p class="text-xs text-slate-600 mt-1">秘訣：先令除式 = 0 找出 x 的值，再代入被除式！</p>
+        </div>
+      </div>
+
+      <!-- Step 2.3：除式變型熱身 -->
+      <div id="l2-step3" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 step-locked">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-slate-400 text-white text-xs flex items-center justify-center font-bold" id="num-l2s3">3</span>
+            Step 2.3：除式變型熱身（易錯位！）
+          </h3>
+          <span id="badge-l2s3" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">🔒 待解鎖</span>
+        </div>
+        <div class="space-y-3">
+          <!-- 變型 1 -->
+          <div id="l2s3-q1" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2">
+            <span class="text-sm font-semibold">除式是 <span class="math-expr font-bold text-orange-600">(x − 3)</span> → 要代入 <span class="math-expr font-bold">x =</span></span>
+            <div class="flex items-center gap-2">
+              <input id="l2s3-i1" type="text" inputmode="decimal" placeholder="?" class="w-16 px-2 py-1 rounded-lg border border-slate-300 bg-white font-bold text-center" />
+              <button onclick="checkL2S3(1)" class="px-3 py-1 rounded-lg bg-blue-600 text-white font-bold text-xs">檢查</button>
+            </div>
+          </div>
+          <!-- 變型 2 -->
+          <div id="l2s3-q2" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 step-locked">
+            <span class="text-sm font-semibold">除式是 <span class="math-expr font-bold text-orange-600">(x + 4)</span> → 要代入 <span class="math-expr font-bold">x =</span></span>
+            <div class="flex items-center gap-2">
+              <input id="l2s3-i2" type="text" inputmode="decimal" placeholder="?" class="w-16 px-2 py-1 rounded-lg border border-slate-300 bg-white font-bold text-center" disabled />
+              <button onclick="checkL2S3(2)" id="l2s3-b2" class="px-3 py-1 rounded-lg bg-blue-600 text-white font-bold text-xs" disabled>檢查</button>
+            </div>
+          </div>
+          <!-- 變型 3 -->
+          <div id="l2s3-q3" class="p-3.5 rounded-xl bg-slate-50 border border-slate-200 flex flex-wrap items-center justify-between gap-2 step-locked">
+            <span class="text-sm font-semibold">除式是 <span class="math-expr font-bold text-orange-600">(2x − 1)</span> → 要代入 <span class="math-expr font-bold">x =</span> <span class="text-xs text-slate-400">(填 1/2 或 0.5)</span></span>
+            <div class="flex items-center gap-2">
+              <input id="l2s3-i3" type="text" placeholder="?" class="w-16 px-2 py-1 rounded-lg border border-slate-300 bg-white font-bold text-center" disabled />
+              <button onclick="checkL2S3(3)" id="l2s3-b3" class="px-3 py-1 rounded-lg bg-blue-600 text-white font-bold text-xs" disabled>檢查</button>
+            </div>
+          </div>
+        </div>
+        <div id="hint-l2s3" class="mt-3 hidden"></div>
+      </div>
+
+      <!-- Step 2.4：直接求餘數 -->
+      <div id="l2-step4" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 step-locked">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-slate-400 text-white text-xs flex items-center justify-center font-bold" id="num-l2s4">4</span>
+            Step 2.4：實戰直接求餘數
+          </h3>
+          <span id="badge-l2s4" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">🔒 待解鎖</span>
+        </div>
+        <p class="text-sm text-slate-700 mb-3">
+          求 <span class="math-expr font-bold text-blue-600">(x³ − 2x² + 5)</span> ÷ <span class="math-expr font-bold text-orange-600">(x + 1)</span> 的餘數。
+        </p>
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-rose-600 math-expr">餘數 R =</span>
+          <input id="l2s4-input" type="text" inputmode="decimal" placeholder="?" class="w-20 px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-center" />
+          <button onclick="checkL2S4()" class="px-4 py-1.5 rounded-lg bg-blue-600 text-white font-bold text-sm hover:bg-blue-700 transition">檢查</button>
+        </div>
+        <div id="hint-l2s4" class="mt-3 hidden"></div>
+      </div>
+
+      <!-- 解鎖 Level 3 按鈕 -->
+      <div id="l2-complete-bar" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 step-unlocked">
+        <div>
+          <p class="font-bold text-emerald-800">🎉 恭喜完成 Level 2：餘式定理！</p>
+          <p class="text-xs text-emerald-700">如果餘數剛好等於 0，會有甚麼特別意義？</p>
+        </div>
+        <button onclick="switchLevel(3)" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm shadow-sm hover:bg-emerald-700 transition pulse-ring">
+          解鎖並進入 Level 3 →
+        </button>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         LEVEL 3：因式定理
+    =========================================== -->
+    <section id="level-3" class="space-y-5 hidden">
+      <div class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-100 text-emerald-700">Level 3</span>
+          <span class="text-xs text-slate-500">完成條件：完成 Step 3.1 → 3.3</span>
+        </div>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">因式定理（Factor Theorem）</h2>
+        <p class="text-sm text-slate-600 mt-1">掌握「餘數 = 0 ⇔ 是因式（整除）」的核心邏輯，並解出未知數 k。</p>
+      </div>
+
+      <!-- Step 3.1：逆向思考 -->
+      <div id="l3-step1" class="bg-white rounded-2xl p-5 shadow-sm border-2 border-blue-200 step-unlocked">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-blue-600 text-white text-xs flex items-center justify-center font-bold">1</span>
+            Step 3.1：逆向思考
+          </h3>
+          <span id="badge-l3s1" class="text-xs font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700">進行中</span>
+        </div>
+        <p class="text-sm text-slate-700 mb-3">
+          如果 <span class="math-expr font-bold text-orange-600">(x − 1)</span> 是 <span class="math-expr font-bold text-blue-600">f(x)</span> 的因式，即代表 <span class="math-expr font-bold text-blue-600">f(x)</span> 除以 <span class="math-expr font-bold text-orange-600">(x − 1)</span> 時的餘數是多少？
+        </p>
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-rose-600 math-expr">餘數 =</span>
+          <input id="l3s1-input" type="text" inputmode="decimal" placeholder="?" class="w-20 px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-center" />
+          <button onclick="checkL3S1()" class="px-4 py-1.5 rounded-lg bg-blue-600 text-white font-bold text-sm hover:bg-blue-700 transition">檢查</button>
+        </div>
+        <div id="hint-l3s1" class="mt-3 hidden"></div>
+      </div>
+
+      <!-- Step 3.2：判斷是否因式 -->
+      <div id="l3-step2" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 step-locked">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-slate-400 text-white text-xs flex items-center justify-center font-bold" id="num-l3s2">2</span>
+            Step 3.2：判斷是否因式
+          </h3>
+          <span id="badge-l3s2" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">🔒 待解鎖</span>
+        </div>
+        <p class="text-sm text-slate-700 mb-3">
+          設 <span class="math-expr font-bold text-blue-600">g(x) = x³ − 4x² + x + 6</span>。先計算 <span class="math-expr font-bold">g(2)</span>，再判斷 <span class="math-expr font-bold text-orange-600">(x − 2)</span> 是否它的因式。
+        </p>
+        <div class="flex flex-wrap items-center gap-2 mb-3">
+          <span class="font-bold math-expr text-blue-600">g(2) =</span>
+          <input id="l3s2-input" type="text" inputmode="decimal" placeholder="?" class="w-20 px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-center" />
+          <button onclick="checkL3S2Calc()" id="l3s2-calc-btn" class="px-4 py-1.5 rounded-lg bg-blue-600 text-white font-bold text-sm hover:bg-blue-700 transition">檢查數值</button>
+        </div>
+        <div id="l3s2-judge" class="hidden pt-3 border-t border-slate-100">
+          <p class="text-sm font-semibold text-slate-800 mb-2">根據上述結果，<span class="math-expr text-orange-600">(x − 2)</span> 是否 <span class="math-expr text-blue-600">g(x)</span> 的因式？</p>
+          <div class="flex gap-2.5">
+            <button onclick="checkL3S2Judge(true)" class="flex-1 py-2.5 rounded-xl border border-emerald-300 bg-emerald-50 text-emerald-800 font-bold text-sm hover:bg-emerald-100 transition">是 (x − 2) 的因式</button>
+            <button onclick="checkL3S2Judge(false)" class="flex-1 py-2.5 rounded-xl border border-slate-200 bg-slate-50 text-slate-700 font-bold text-sm hover:bg-slate-100 transition">不是因式</button>
+          </div>
+        </div>
+        <div id="hint-l3s2" class="mt-3 hidden"></div>
+      </div>
+
+      <!-- Step 3.3：求未知數 k -->
+      <div id="l3-step3" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 step-locked">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold text-slate-900 flex items-center gap-2">
+            <span class="w-6 h-6 rounded-full bg-slate-400 text-white text-xs flex items-center justify-center font-bold" id="num-l3s3">3</span>
+            Step 3.3：求未知數 k
+          </h3>
+          <span id="badge-l3s3" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">🔒 待解鎖</span>
+        </div>
+        <p class="text-sm text-slate-700 mb-3">
+          已知 <span class="math-expr font-bold text-orange-600">(x + 2)</span> 是 <span class="math-expr font-bold text-blue-600">f(x) = x³ + kx² − 4x + 4</span> 的因式，求 k 的值。
+        </p>
+        <p class="text-xs font-bold text-slate-600 mb-2">第 1 小步：先選出正確的列式</p>
+        <div class="grid grid-cols-3 gap-2 mb-3">
+          <button onclick="checkL3S3Eq('a')" class="py-2 rounded-xl border border-slate-200 bg-slate-50 font-bold math-expr text-sm hover:border-blue-400 transition">f(2) = 0</button>
+          <button onclick="checkL3S3Eq('b')" class="py-2 rounded-xl border border-slate-200 bg-slate-50 font-bold math-expr text-sm hover:border-blue-400 transition">f(−2) = 0</button>
+          <button onclick="checkL3S3Eq('c')" class="py-2 rounded-xl border border-slate-200 bg-slate-50 font-bold math-expr text-sm hover:border-blue-400 transition">f(−2) = 4</button>
+        </div>
+        <div id="l3s3-solve" class="hidden pt-3 border-t border-slate-100">
+          <p class="text-xs font-bold text-slate-600 mb-2">第 2 小步：代入得 <span class="math-expr">−8 + 4k + 8 + 4 = 0</span>，求 k：</p>
+          <div class="flex items-center gap-2">
+            <span class="font-bold math-expr text-slate-800">k =</span>
+            <input id="l3s3-input" type="text" inputmode="decimal" placeholder="?" class="w-20 px-3 py-1.5 rounded-lg border border-slate-300 bg-white font-bold text-center" />
+            <button onclick="checkL3S3Val()" class="px-4 py-1.5 rounded-lg bg-blue-600 text-white font-bold text-sm hover:bg-blue-700 transition">檢查</button>
+          </div>
+        </div>
+        <div id="hint-l3s3" class="mt-3 hidden"></div>
+      </div>
+
+      <!-- 解鎖 DSE 特區 按鈕 -->
+      <div id="l3-complete-bar" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 step-unlocked">
+        <div>
+          <p class="font-bold text-emerald-800">🎉 恭喜完成三大基礎關卡！</p>
+          <p class="text-xs text-emerald-700">準備好挑戰 HKDSE 級別的混合題型與思維拆解吧！</p>
+        </div>
+        <button onclick="switchLevel(4)" class="px-5 py-2.5 rounded-xl bg-indigo-600 text-white font-bold text-sm shadow-sm hover:bg-indigo-700 transition pulse-ring">
+          解鎖並進入 DSE 特區 →
+        </button>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         LEVEL 4：DSE 特區（Strategy First）
+    =========================================== -->
+    <section id="level-4" class="space-y-5 hidden">
+      <div class="bg-gradient-to-br from-indigo-900 to-slate-900 text-white rounded-2xl p-5 sm:p-6 shadow-md">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <span class="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-400/20 text-indigo-200 border border-indigo-400/30">DSE 特區 · Strategy First</span>
+          <span class="text-xs text-indigo-200">HKDSE 甲(2)/乙部混合題型</span>
+        </div>
+        <h2 class="text-xl sm:text-2xl font-extrabold mb-3">思維拆解：先選工具，再做計算</h2>
+        <div class="bg-white/10 backdrop-blur rounded-xl p-4 border border-white/15 text-sm sm:text-base leading-relaxed">
+          設 <span class="math-expr font-bold text-sky-300">f(x) = 2x³ + x² + ax + b</span>。
+          已知 <span id="dse-hl-1" class="px-1 rounded transition">f(x) 可被 (x − 2) 整除</span>，
+          且當 <span id="dse-hl-2" class="px-1 rounded transition">f(x) 除以 (x + 1) 時，餘數為 18</span>。
+          <div class="mt-2 font-semibold text-indigo-100">
+            (a) 求 a 及 b 的值。<br/>
+            (b) 解方程 f(x) = 0。
+          </div>
+        </div>
+      </div>
+
+      <!-- DSE Step 1 -->
+      <div id="dse-step1" class="bg-white rounded-2xl p-5 shadow-sm border-2 border-indigo-200 step-unlocked">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold text-slate-900">第 1 步：拆解「可被 (x − 2) 整除」</h3>
+          <span id="badge-dse1" class="text-xs font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">進行中</span>
+        </div>
+        <p class="text-xs font-bold text-indigo-700 mb-2">【思維選擇】這句話暗示應該用哪個工具？</p>
+        <div class="grid sm:grid-cols-3 gap-2 mb-3">
+          <button onclick="checkDSE1Tool('a')" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold hover:border-indigo-400 transition">A. 使用長除法</button>
+          <button onclick="checkDSE1Tool('b')" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold hover:border-indigo-400 transition">B. 因式定理：f(2) = 0</button>
+          <button onclick="checkDSE1Tool('c')" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold hover:border-indigo-400 transition">C. 餘式定理：f(−2) = 0</button>
+        </div>
+        <div id="dse1-calc" class="hidden pt-3 border-t border-slate-100">
+          <p class="text-sm text-slate-700 mb-2">代入得 <span class="math-expr">2(2)³ + (2)² + 2a + b = 0</span> ⇒ <span class="math-expr">16 + 4 + 2a + b = 0</span>，化簡得：</p>
+          <div class="flex items-center gap-2">
+            <span class="font-bold math-expr">2a + b =</span>
+            <input id="dse1-input" type="text" inputmode="decimal" placeholder="?" class="w-20 px-3 py-1.5 rounded-lg border border-slate-300 font-bold text-center" />
+            <button onclick="checkDSE1Calc()" class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white font-bold text-sm">檢查</button>
+          </div>
+        </div>
+        <div id="hint-dse1" class="mt-3 hidden"></div>
+      </div>
+
+      <!-- DSE Step 2 -->
+      <div id="dse-step2" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 step-locked">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold text-slate-900">第 2 步：拆解「除以 (x + 1) 餘數為 18」</h3>
+          <span id="badge-dse2" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">🔒 待解鎖</span>
+        </div>
+        <p class="text-xs font-bold text-indigo-700 mb-2">【思維選擇】下一步應該怎樣列式？</p>
+        <div class="grid sm:grid-cols-3 gap-2 mb-3">
+          <button onclick="checkDSE2Tool('a')" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold hover:border-indigo-400 transition">A. 餘式定理：f(−1) = 18</button>
+          <button onclick="checkDSE2Tool('b')" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold hover:border-indigo-400 transition">B. 餘式定理：f(1) = 18</button>
+          <button onclick="checkDSE2Tool('c')" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold hover:border-indigo-400 transition">C. 因式定理：f(−1) = 0</button>
+        </div>
+        <div id="dse2-calc" class="hidden pt-3 border-t border-slate-100">
+          <p class="text-sm text-slate-700 mb-2">代入得 <span class="math-expr">2(−1)³ + (−1)² + a(−1) + b = 18</span> ⇒ <span class="math-expr">−1 − a + b = 18</span>，化簡得：</p>
+          <div class="flex items-center gap-2">
+            <span class="font-bold math-expr">−a + b =</span>
+            <input id="dse2-input" type="text" inputmode="decimal" placeholder="?" class="w-20 px-3 py-1.5 rounded-lg border border-slate-300 font-bold text-center" />
+            <button onclick="checkDSE2Calc()" class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white font-bold text-sm">檢查</button>
+          </div>
+        </div>
+        <div id="hint-dse2" class="mt-3 hidden"></div>
+      </div>
+
+      <!-- DSE Step 3 -->
+      <div id="dse-step3" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 step-locked">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold text-slate-900">第 3 步：解聯立方程求 a 及 b</h3>
+          <span id="badge-dse3" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">🔒 待解鎖</span>
+        </div>
+        <div class="grid grid-cols-2 gap-3 max-w-md bg-slate-50 p-3 rounded-xl border border-slate-200 math-expr font-bold text-center mb-3">
+          <div>(1) 2a + b = −20</div>
+          <div>(2) −a + b = 19</div>
+        </div>
+        <p class="text-xs text-slate-500 mb-3">提示：可將 (1) − (2) 消去 b，求出 a 後再代回求 b（亦可用計數機 Program 驗算）。</p>
+        <div class="flex flex-wrap items-center gap-3">
+          <label class="flex items-center gap-1.5 font-bold math-expr">a =
+            <input id="dse3-a" type="text" inputmode="decimal" placeholder="?" class="w-16 px-2 py-1.5 rounded-lg border border-slate-300 text-center" />
+          </label>
+          <label class="flex items-center gap-1.5 font-bold math-expr">b =
+            <input id="dse3-b" type="text" inputmode="decimal" placeholder="?" class="w-16 px-2 py-1.5 rounded-lg border border-slate-300 text-center" />
+          </label>
+          <button onclick="checkDSE3()" class="px-4 py-1.5 rounded-lg bg-indigo-600 text-white font-bold text-sm">檢查 a, b</button>
+        </div>
+        <div id="hint-dse3" class="mt-3 hidden"></div>
+      </div>
+
+      <!-- DSE Step 4 -->
+      <div id="dse-step4" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 step-locked">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold text-slate-900">第 4 步：(b) 部降低三次方（思路轉折）</h3>
+          <span id="badge-dse4" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">🔒 待解鎖</span>
+        </div>
+        <p class="text-sm text-slate-700 mb-2">現在 <span class="math-expr font-bold text-blue-600">f(x) = 2x³ + x² − 13x + 6</span>。已知其中一個因式是 <span class="math-expr font-bold text-orange-600">(x − 2)</span>，下一步應如何降低次方？</p>
+        <div class="grid sm:grid-cols-3 gap-2 mb-3">
+          <button onclick="checkDSE4Tool('a')" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold hover:border-indigo-400 transition">A. 直接用二次公式</button>
+          <button onclick="checkDSE4Tool('b')" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold hover:border-indigo-400 transition">B. 用長除法除以 (x − 2) 找二次商式</button>
+          <button onclick="checkDSE4Tool('c')" class="p-2.5 rounded-xl border border-slate-200 bg-slate-50 text-sm font-semibold hover:border-indigo-400 transition">C. 再代入 x = 0</button>
+        </div>
+        <div id="dse4-calc" class="hidden pt-3 border-t border-slate-100">
+          <p class="text-sm text-slate-700 mb-2">請完成長除法，填入二次商式 <span class="math-expr text-emerald-600 font-bold">Q(x)</span> 的三個係數：</p>
+          <div class="flex flex-wrap items-center gap-1.5 math-expr font-bold text-lg text-emerald-700">
+            <span class="text-slate-700 text-sm font-sans mr-1">Q(x) =</span>
+            <input id="dse4-c2" type="text" inputmode="decimal" placeholder="?" class="w-12 py-1 rounded-lg border border-emerald-400 text-center" />
+            <span>x² +</span>
+            <input id="dse4-c1" type="text" inputmode="decimal" placeholder="?" class="w-12 py-1 rounded-lg border border-emerald-400 text-center" />
+            <span>x +</span>
+            <input id="dse4-c0" type="text" inputmode="decimal" placeholder="?" class="w-12 py-1 rounded-lg border border-emerald-400 text-center" />
+            <button onclick="checkDSE4Calc()" class="ml-2 px-4 py-1.5 rounded-lg bg-indigo-600 text-white font-sans font-bold text-sm">檢查商式</button>
+          </div>
+        </div>
+        <div id="hint-dse4" class="mt-3 hidden"></div>
+      </div>
+
+      <!-- DSE Step 5 -->
+      <div id="dse-step5" class="bg-white rounded-2xl p-5 shadow-sm border border-slate-200 step-locked">
+        <div class="flex items-center justify-between mb-3">
+          <h3 class="text-base font-bold text-slate-900">第 5 步：完成因式分解與求根</h3>
+          <span id="badge-dse5" class="text-xs font-bold px-2 py-0.5 rounded-full bg-slate-100 text-slate-500">🔒 待解鎖</span>
+        </div>
+        <p class="text-sm text-slate-700 mb-3">
+          把 <span class="math-expr font-bold text-emerald-600">2x² + 5x − 3</span> 作十字相乘法分解，得出：<br/>
+          <span class="math-expr font-bold text-slate-900">f(x) = (x − 2)(2x − 1)(x + 3) = 0</span>
+        </p>
+        <p class="text-xs font-bold text-indigo-700 mb-2">選出方程 f(x) = 0 的全部三個根：</p>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <button onclick="checkDSE5('w1')" class="p-3 rounded-xl border border-slate-200 bg-slate-50 font-bold math-expr text-sm hover:border-indigo-400 transition">x = −2, 1/2, 3</button>
+          <button onclick="checkDSE5('ok')" class="p-3 rounded-xl border border-slate-200 bg-slate-50 font-bold math-expr text-sm hover:border-indigo-400 transition">x = 2, 1/2, −3</button>
+          <button onclick="checkDSE5('w2')" class="p-3 rounded-xl border border-slate-200 bg-slate-50 font-bold math-expr text-sm hover:border-indigo-400 transition">x = 2, −1/2, −3</button>
+          <button onclick="checkDSE5('w3')" class="p-3 rounded-xl border border-slate-200 bg-slate-50 font-bold math-expr text-sm hover:border-indigo-400 transition">x = 2, 2, −3</button>
+        </div>
+        <div id="hint-dse5" class="mt-3 hidden"></div>
+      </div>
+
+      <!-- 解鎖憑證按鈕 -->
+      <div id="l4-complete-bar" class="hidden bg-emerald-50 border border-emerald-200 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3 step-unlocked">
+        <div>
+          <p class="font-bold text-emerald-800">🏆 恭喜完成 DSE 特區全部步驟！</p>
+          <p class="text-xs text-emerald-700">立即生成你的專屬「預習完成憑證」。</p>
+        </div>
+        <button onclick="switchLevel(5)" class="px-5 py-2.5 rounded-xl bg-emerald-600 text-white font-bold text-sm shadow-sm hover:bg-emerald-700 transition pulse-ring">
+          查看預習完成憑證 →
+        </button>
+      </div>
+    </section>
+
+    <!-- ==========================================
+         LEVEL 5：預習完成憑證（Completion Ticket）
+    =========================================== -->
+    <section id="level-5" class="space-y-5 hidden">
+      <div class="ticket-bg text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-700 max-w-2xl mx-auto">
+        <div class="flex items-start justify-between gap-4 border-b border-white/15 pb-4 mb-5">
+          <div>
+            <p class="text-xs font-bold text-emerald-400 uppercase tracking-widest mb-1">HKDSE Math Pre-Study Certificate</p>
+            <h2 class="text-2xl sm:text-3xl font-black">預習完成憑證</h2>
+            <p class="text-xs text-slate-300 mt-1">課題：多項式的除法、餘式定理及因式定理</p>
+          </div>
+          <div class="w-12 h-12 rounded-2xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-2xl shrink-0">
+            ✅
+          </div>
+        </div>
+
+        <!-- 學生資料 -->
+        <div class="grid grid-cols-3 gap-3 mb-5 bg-white/5 rounded-2xl p-4 border border-white/10">
+          <div>
+            <p class="text-[11px] text-slate-400">班別</p>
+            <p class="font-bold text-base sm:text-lg" id="ticket-class">未填寫</p>
+          </div>
+          <div>
+            <p class="text-[11px] text-slate-400">學號</p>
+            <p class="font-bold text-base sm:text-lg" id="ticket-no">未填寫</p>
+          </div>
+          <div>
+            <p class="text-[11px] text-slate-400">姓名</p>
+            <p class="font-bold text-base sm:text-lg" id="ticket-name">未填寫</p>
+          </div>
+        </div>
+
+        <!-- 完成狀態與統計 -->
+        <div class="grid sm:grid-cols-2 gap-3 mb-5">
+          <div class="bg-white/5 rounded-2xl p-4 border border-white/10">
+            <p class="text-[11px] text-slate-400 mb-1">完成日期與時間</p>
+            <p class="font-bold text-sm" id="ticket-time">--</p>
+          </div>
+          <div class="bg-white/5 rounded-2xl p-4 border border-white/10">
+            <p class="text-[11px] text-slate-400 mb-1">總提示使用次數</p>
+            <p class="font-bold text-xl text-amber-300" id="ticket-total-hints">0 次</p>
+          </div>
+        </div>
+
+        <!-- 各關表現 -->
+        <div class="bg-white/5 rounded-2xl p-4 border border-white/10 mb-5">
+          <p class="text-xs font-bold text-slate-300 mb-2">各關卡完成狀態與提示統計</p>
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center text-xs">
+            <div class="p-2 rounded-xl bg-blue-500/15 border border-blue-400/30">
+              <p class="font-bold text-blue-200">L1 長除法</p>
+              <p class="mt-0.5 text-white font-semibold" id="ticket-h-l1">0 次提示</p>
+            </div>
+            <div class="p-2 rounded-xl bg-orange-500/15 border border-orange-400/30">
+              <p class="font-bold text-orange-200">L2 餘式定理</p>
+              <p class="mt-0.5 text-white font-semibold" id="ticket-h-l2">0 次提示</p>
+            </div>
+            <div class="p-2 rounded-xl bg-emerald-500/15 border border-emerald-400/30">
+              <p class="font-bold text-emerald-200">L3 因式定理</p>
+              <p class="mt-0.5 text-white font-semibold" id="ticket-h-l3">0 次提示</p>
+            </div>
+            <div class="p-2 rounded-xl bg-indigo-500/15 border border-indigo-400/30">
+              <p class="font-bold text-indigo-200">DSE 特區</p>
+              <p class="mt-0.5 text-white font-semibold" id="ticket-h-l4">0 次提示</p>
+            </div>
+          </div>
+          <p class="mt-3 text-xs text-amber-200" id="ticket-focus-area">重點回顧：表現出色，所有關卡一次通過！</p>
+        </div>
+
+        <div class="flex flex-wrap gap-2 justify-center">
+          <button onclick="openStudentModal()" class="px-4 py-2 rounded-xl bg-white/15 hover:bg-white/25 text-white font-bold text-xs transition border border-white/20">
+            補填／修改學生資料
+          </button>
+          <span class="px-4 py-2 rounded-xl bg-emerald-500/20 text-emerald-200 font-semibold text-xs border border-emerald-400/30">
+            📱 請直接截圖此畫面遞交功課
+          </span>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <script>
+    // ==========================================
+    // 全域狀態管理
+    // ==========================================
+    const state = {
+      unlockedLevel: 1,
+      currentLevel: 1,
+      totalHints: 0,
+      levelHints: { 1: 0, 2: 0, 3: 0, 4: 0 },
+      errors: {}, // 記錄每個步驟答錯次數
+      student: { cls: '', no: '', name: '' },
+      ldSubStep: 0, // 0..5
+      identitySlots: [null, null, null, null], // [f, d, q, r]
+      identitySelected: []
+    };
+
+    const LD_STEPS = [
+      { id: 'ld-q1', ans: '2', prompt: '第 1 步：<span class="text-orange-600 math-expr">x</span> 乘甚麼等於 <span class="text-blue-600 math-expr">2x³</span>？請填入商式第一項係數。', hints: ['比較最高次項：2x³ ÷ x = ?x²。', '2 ÷ 1 = [ __ ]，所以係數是？', '完整示範：2x³ ÷ x = 2x²，請在格內輸入 2。'] },
+      { id: 'ld-r1', ans: '4', prompt: '第 2 步：計算 <span class="math-expr">0 − (−4)</span>，填入餘下的 <span class="math-expr">x²</span> 項係數。', hints: ['留意負負得正！減去 −4x² 等於加 4x²。', '0 − (−4) = 0 + 4 = [ __ ]。', '完整示範：0 − (−4) = 4，請輸入 4。'] },
+      { id: 'ld-q2', ans: '4', prompt: '第 3 步：<span class="text-orange-600 math-expr">x</span> 乘甚麼等於 <span class="math-expr">4x²</span>？填入商式第二項係數。', hints: ['計算 4x² ÷ x。', '4x² ÷ x = [ __ ]x。', '完整示範：4x² ÷ x = 4x，請輸入 4。'] },
+      { id: 'ld-r2', ans: '3', prompt: '第 4 步：計算 <span class="math-expr">−5 − (−8)</span>，填入餘下的 <span class="math-expr">x</span> 項係數。', hints: ['留意正負號：−5 減去 −8 等於 −5 加 8。', '−5 + 8 = [ __ ]。', '完整示範：−5 − (−8) = 3，請輸入 3。'] },
+      { id: 'ld-q3', ans: '3', prompt: '第 5 步：<span class="text-orange-600 math-expr">x</span> 乘甚麼等於 <span class="math-expr">3x</span>？填入商式常數項。', hints: ['計算 3x ÷ x。', '3x ÷ x = [ __ ]。', '完整示範：3x ÷ x = 3，請輸入 3。'] },
+      { id: 'ld-rem', ans: '7', prompt: '第 6 步：計算 <span class="math-expr">1 − (−6)</span>，填入最終餘數 R。', hints: ['留意負負得正：1 減去 −6 等於 1 加 6。', '1 + 6 = [ __ ]。', '完整示範：1 − (−6) = 7，請輸入 7。'] }
+    ];
+
+    // ==========================================
+    // 工具函式：三級階梯式提示系統
+    // ==========================================
+    function showHint(key, containerId, levelNum, tierMessages) {
+      state.errors[key] = (state.errors[key] || 0) + 1;
+      state.totalHints++;
+      state.levelHints[levelNum] = (state.levelHints[levelNum] || 0) + 1;
+      document.getElementById('hint-counter-badge').textContent = `提示次數：${state.totalHints}`;
+
+      const count = state.errors[key];
+      const box = document.getElementById(containerId);
+      box.classList.remove('hidden');
+
+      if (count === 1) {
+        box.className = 'mt-3 p-3.5 rounded-xl bg-amber-50 border border-amber-300 text-sm text-amber-900 step-unlocked';
+        box.innerHTML = `<span class="font-bold">💡 第 1 級 · 概念提示：</span>${tierMessages[0]}`;
+      } else if (count === 2) {
+        box.className = 'mt-3 p-3.5 rounded-xl bg-orange-50 border border-orange-300 text-sm text-orange-900 step-unlocked';
+        box.innerHTML = `<span class="font-bold">🧩 第 2 級 · 半鷹架填空：</span>${tierMessages[1]}`;
+      } else {
+        box.className = 'mt-3 p-3.5 rounded-xl bg-rose-50 border border-rose-300 text-sm text-rose-900 step-unlocked';
+        box.innerHTML = `<span class="font-bold">📖 第 3 級 · 完整示範：</span>${tierMessages[2]}`;
+      }
+    }
+
+    function showSuccess(containerId, msg) {
+      const box = document.getElementById(containerId);
+      box.classList.remove('hidden');
+      box.className = 'mt-3 p-3 rounded-xl bg-emerald-50 border border-emerald-300 text-sm text-emerald-800 font-semibold step-unlocked';
+      box.innerHTML = `✅ ${msg}`;
+    }
+
+    function unlockCard(cardId, badgeId, numId) {
+      const card = document.getElementById(cardId);
+      card.classList.remove('step-locked', 'border-slate-200');
+      card.classList.add('step-unlocked', 'border-2', 'border-blue-200');
+      if (badgeId) {
+        const b = document.getElementById(badgeId);
+        b.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-blue-50 text-blue-700';
+        b.textContent = '進行中';
+      }
+      if (numId) {
+        const n = document.getElementById(numId);
+        n.classList.remove('bg-slate-400');
+        n.classList.add('bg-blue-600');
+      }
+      card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    }
+
+    function completeCard(cardId, badgeId) {
+      const card = document.getElementById(cardId);
+      card.classList.remove('border-blue-200', 'border-indigo-200', 'border-2');
+      card.classList.add('border', 'border-emerald-300');
+      if (badgeId) {
+        const b = document.getElementById(badgeId);
+        b.className = 'text-xs font-bold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-700';
+        b.textContent = '✓ 已完成';
+      }
+    }
+
+    function unlockLevel(lv) {
+      if (lv > state.unlockedLevel) state.unlockedLevel = lv;
+      const btn = document.getElementById(`nav-lv${lv}`);
+      if (!btn) return;
+      btn.disabled = false;
+      btn.classList.remove('bg-slate-100', 'text-slate-400', 'border-slate-200', 'cursor-not-allowed');
+      btn.classList.add('bg-white', 'text-slate-700', 'border-slate-300', 'hover:bg-slate-50');
+      const labels = { 1: 'L1 長除法', 2: 'L2 餘式', 3: 'L3 因式', 4: 'DSE 特區', 5: '🏆 憑證' };
+      btn.innerHTML = `<span>${labels[lv]}</span>`;
+    }
+
+    function switchLevel(lv) {
+      if (lv > state.unlockedLevel) return;
+      state.currentLevel = lv;
+      for (let i = 1; i <= 5; i++) {
+        const sec = document.getElementById(`level-${i}`);
+        const nav = document.getElementById(`nav-lv${i}`);
+        if (i === lv) {
+          sec.classList.remove('hidden');
+          nav.classList.remove('bg-white', 'text-slate-700', 'border-slate-300');
+          nav.classList.add('bg-blue-600', 'text-white', 'border-blue-600', 'shadow-sm');
+        } else {
+          sec.classList.add('hidden');
+          if (i <= state.unlockedLevel) {
+            nav.classList.remove('bg-blue-600', 'text-white', 'border-blue-600', 'shadow-sm');
+            nav.classList.add('bg-white', 'text-slate-700', 'border-slate-300');
+          }
+        }
+      }
+      if (lv === 5) renderTicket();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function isNumEqual(input, target) {
+      const s = String(input).trim().replace(/\s/g, '');
+      if (s === '') return false;
+      if (s === '1/2' && target === 0.5) return true;
+      const n = Number(s);
+      return !isNaN(n) && Math.abs(n - target) < 1e-6;
+    }
+
+    // 學生資料彈窗
+    function openStudentModal() {
+      const m = document.getElementById('student-modal');
+      m.classList.remove('hidden');
+      m.classList.add('flex');
+    }
+    function closeStudentModal() {
+      const m = document.getElementById('student-modal');
+      m.classList.add('hidden');
+      m.classList.remove('flex');
+    }
+    function saveStudentInfo() {
+      state.student.cls = document.getElementById('input-class').value.trim();
+      state.student.no = document.getElementById('input-no').value.trim();
+      state.student.name = document.getElementById('input-name').value.trim();
+      closeStudentModal();
+      if (state.currentLevel === 5) renderTicket();
+    }
+
+    // ==========================================
+    // LEVEL 1 邏輯
+    // ==========================================
+    function checkL1S1(choice) {
+      if (choice === 'correct') {
+        completeCard('l1-step1', 'badge-l1s1');
+        showSuccess('hint-l1s1', '答對了！因為缺了 x² 項，所以要補上 + 0x² 保持直式對齊。');
+        unlockCard('l1-step2', 'badge-l1s2', 'num-l1s2');
+      } else {
+        showHint('l1s1', 'hint-l1s1', 1, [
+          '由最高次方逐次減 1 檢查：3 次、? 次、1 次、常數項。',
+          '被除式有 x³、−5x、+1，中間缺少了 x^[ __ ] 項。',
+          '缺少的是 x² 項，必須補上「+ 0x²」，請點選「+ 0x²」。'
+        ]);
+      }
+    }
+
+    function checkLDStep() {
+      const step = LD_STEPS[state.ldSubStep];
+      const inp = document.getElementById(step.id);
+      if (isNumEqual(inp.value, Number(step.ans))) {
+        inp.disabled = true;
+        inp.classList.remove('border-emerald-400', 'border-blue-400', 'bg-white');
+        inp.classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-700');
+
+        // 展開對應視覺行
+        const rowMap = ['ld-row1', 'ld-row3', 'ld-row3', 'ld-row5', 'ld-row5', 'ld-row6'];
+        if (state.ldSubStep === 0) {
+          document.getElementById('ld-row1').classList.remove('opacity-30');
+          document.getElementById('ld-row2').classList.remove('opacity-30');
+        } else if (state.ldSubStep === 2) {
+          document.getElementById('ld-row3').classList.remove('opacity-30');
+          document.getElementById('ld-row4').classList.remove('opacity-30');
+        } else if (state.ldSubStep === 4) {
+          document.getElementById('ld-row5').classList.remove('opacity-30');
+          document.getElementById('ld-row6').classList.remove('opacity-30');
+        }
+
+        state.ldSubStep++;
+        if (state.ldSubStep < LD_STEPS.length) {
+          const next = LD_STEPS[state.ldSubStep];
+          const nextInp = document.getElementById(next.id);
+          nextInp.disabled = false;
+          nextInp.classList.remove('bg-slate-100', 'border-slate-300');
+          nextInp.classList.add('bg-white', 'border-2', 'border-blue-400');
+          nextInp.focus();
+          document.getElementById('ld-prompt').innerHTML = next.prompt;
+          showSuccess('hint-l1s2', '這一步正確！已解鎖下一行。');
+        } else {
+          completeCard('l1-step2', 'badge-l1s2');
+          document.getElementById('ld-check-btn').disabled = true;
+          document.getElementById('ld-check-btn').classList.add('opacity-50');
+          document.getElementById('ld-prompt').innerHTML = '🎉 長除法完成！商式 Q(x) = 2x² + 4x + 3，餘數 R = 7。';
+          showSuccess('hint-l1s2', '全部 6 個關鍵係數正確！');
+          unlockCard('l1-step3', 'badge-l1s3', 'num-l1s3');
+        }
+      } else {
+        showHint(`ld_${state.ldSubStep}`, 'hint-l1s2', 1, step.hints);
+      }
+    }
+
+    const CHIP_LABELS = { f: '2x³ − 5x + 1', d: '(x − 2)', q: '2x² + 4x + 3', r: '7' };
+    const SLOT_DEFAULTS = ['被除式 ?', '除式 ?', '商式 ?', '餘數 ?'];
+    function pickIdentityChip(key) {
+      const idx = state.identitySlots.indexOf(null);
+      if (idx === -1) return;
+      state.identitySlots[idx] = key;
+      const slot = document.getElementById(`id-slot-${idx}`);
+      slot.textContent = CHIP_LABELS[key];
+      slot.classList.remove('border-dashed');
+      slot.classList.add('border-solid');
+    }
+    function clearIdentitySlot(idx) {
+      state.identitySlots[idx] = null;
+      const slot = document.getElementById(`id-slot-${idx}`);
+      slot.textContent = SLOT_DEFAULTS[idx];
+      slot.classList.add('border-dashed');
+      slot.classList.remove('border-solid');
+    }
+    function checkL1S3() {
+      const ok = state.identitySlots.join(',') === 'f,d,q,r';
+      if (ok) {
+        completeCard('l1-step3', 'badge-l1s3');
+        showSuccess('hint-l1s3', '完全正確！2x³ − 5x + 1 ≡ (x − 2)(2x² + 4x + 3) + 7。');
+        unlockLevel(2);
+        document.getElementById('l1-complete-bar').classList.remove('hidden');
+      } else {
+        showHint('l1s3', 'hint-l1s3', 1, [
+          '對照色彩圖例：藍色是被除式，橙色是除式，綠色是商式，紅色是餘數。',
+          '恆等式結構為：[藍色 f(x)] ≡ [橙色 (x − 2)] × [綠色 Q(x)] + [紅色 R]。',
+          '請依次填入：2x³ − 5x + 1、(x − 2)、2x² + 4x + 3、7（點選已填方塊可清除重選）。'
+        ]);
+      }
+    }
+
+    // ==========================================
+    // LEVEL 2 邏輯
+    // ==========================================
+    function checkL2S1() {
+      if (isNumEqual(document.getElementById('l2s1-input').value, 7)) {
+        completeCard('l2-step1', 'badge-l2s1');
+        showSuccess('hint-l2s1', '正確！f(2) = 16 − 10 + 1 = 7。');
+        unlockCard('l2-step2', 'badge-l2s2', 'num-l2s2');
+      } else {
+        showHint('l2s1', 'hint-l2s1', 2, [
+          '先計次方：(2)³ = 8，再乘 2 得 16。',
+          '16 − 10 + 1 = [ __ ]。',
+          '完整示範：2(8) − 5(2) + 1 = 16 − 10 + 1 = 7，請輸入 7。'
+        ]);
+      }
+    }
+    function checkL2S2(choice) {
+      if (choice === 'r') {
+        completeCard('l2-step2', 'badge-l2s2');
+        document.getElementById('remainder-theorem-card').classList.remove('hidden');
+        showSuccess('hint-l2s2', '答對了！f(2) 正好等於除以 (x − 2) 的餘數 7！');
+        unlockCard('l2-step3', 'badge-l2s3', 'num-l2s3');
+      } else {
+        showHint('l2s2', 'hint-l2s2', 2, [
+          '對比左右兩邊的數值，都是「7」。',
+          '左邊寫住「[ __ ] = 7」。',
+          '數值 7 就是餘數 R，請點選「餘數 R」。'
+        ]);
+      }
+    }
+    function checkL2S3(num) {
+      const val = document.getElementById(`l2s3-i${num}`).value;
+      const targets = { 1: 3, 2: -4, 3: 0.5 };
+      if (isNumEqual(val, targets[num])) {
+        const inp = document.getElementById(`l2s3-i${num}`);
+        inp.disabled = true;
+        inp.classList.add('bg-emerald-50', 'border-emerald-500', 'text-emerald-700');
+        if (num < 3) {
+          const nextRow = document.getElementById(`l2s3-q${num + 1}`);
+          nextRow.classList.remove('step-locked');
+          nextRow.classList.add('step-unlocked');
+          document.getElementById(`l2s3-i${num + 1}`).disabled = false;
+          document.getElementById(`l2s3-b${num + 1}`).disabled = false;
+          showSuccess('hint-l2s3', `第 ${num} 小題正確！`);
+        } else {
+          completeCard('l2-step3', 'badge-l2s3');
+          showSuccess('hint-l2s3', '三題除式變型全部答對！');
+          unlockCard('l2-step4', 'badge-l2s4', 'num-l2s4');
+        }
+      } else {
+        const hintsMap = {
+          1: ['令除式 x − 3 = 0，移項求 x。', 'x − 3 = 0 ⇒ x = [ __ ]。', 'x = 3，請輸入 3。'],
+          2: ['留意正負號！令 x + 4 = 0。', 'x + 4 = 0 ⇒ x = [ __ ]。', 'x = −4，請輸入 -4。'],
+          3: ['先寫 2x − 1 = 0，再移項及除以 2。', '2x = 1 ⇒ x = [ __ ]。', 'x = 1/2（或 0.5），請輸入 1/2 或 0.5。']
+        };
+        showHint(`l2s3_${num}`, 'hint-l2s3', 2, hintsMap[num]);
+      }
+    }
+    function checkL2S4() {
+      if (isNumEqual(document.getElementById('l2s4-input').value, 2)) {
+        completeCard('l2-step4', 'badge-l2s4');
+        showSuccess('hint-l2s4', '正確！f(−1) = (−1)³ − 2(−1)² + 5 = −1 − 2 + 5 = 2。');
+        unlockLevel(3);
+        document.getElementById('l2-complete-bar').classList.remove('hidden');
+      } else {
+        showHint('l2s4', 'hint-l2s4', 2, [
+          '除式是 (x + 1)，所以要代入 x = −1。',
+          'f(−1) = (−1)³ − 2(−1)² + 5 = −1 − 2 + 5 = [ __ ]。',
+          '完整示範：−1 − 2 + 5 = 2，請輸入 2。'
+        ]);
+      }
+    }
+
+    // ==========================================
+    // LEVEL 3 邏輯
+    // ==========================================
+    function checkL3S1() {
+      if (isNumEqual(document.getElementById('l3s1-input').value, 0)) {
+        completeCard('l3-step1', 'badge-l3s1');
+        showSuccess('hint-l3s1', '正確！能整除（是因式）代表餘數一定是 0。');
+        unlockCard('l3-step2', 'badge-l3s2', 'num-l3s2');
+      } else {
+        showHint('l3s1', 'hint-l3s1', 3, [
+          '「因式」的意思是可以整除，沒有多出來的部分。',
+          '整除時的餘數 = [ __ ]。',
+          '餘數必須是 0，請輸入 0。'
+        ]);
+      }
+    }
+    function checkL3S2Calc() {
+      if (isNumEqual(document.getElementById('l3s2-input').value, 0)) {
+        document.getElementById('l3s2-input').disabled = true;
+        document.getElementById('l3s2-calc-btn').disabled = true;
+        document.getElementById('l3s2-judge').classList.remove('hidden');
+        showSuccess('hint-l3s2', 'g(2) = 8 − 16 + 2 + 6 = 0！請繼續作判斷。');
+      } else {
+        showHint('l3s2_c', 'hint-l3s2', 3, [
+          '將 x = 2 代入 x³ − 4x² + x + 6。',
+          '8 − 4(4) + 2 + 6 = 8 − 16 + 2 + 6 = [ __ ]。',
+          '答案是 0，請輸入 0。'
+        ]);
+      }
+    }
+    function checkL3S2Judge(isFactor) {
+      if (isFactor) {
+        completeCard('l3-step2', 'badge-l3s2');
+        showSuccess('hint-l3s2', '完全正確！因為 g(2) = 0，所以 (x − 2) 是 g(x) 的因式。');
+        unlockCard('l3-step3', 'badge-l3s3', 'num-l3s3');
+      } else {
+        showHint('l3s2_j', 'hint-l3s2', 3, [
+          'g(2) 剛算出來是 0，代表餘數是 0。',
+          '餘數 = 0 ⇔ 可以整除 ⇔ [是 / 不是] 因式。',
+          '因為 g(2) = 0，所以請點選「是 (x − 2) 的因式」。'
+        ]);
+      }
+    }
+    function checkL3S3Eq(choice) {
+      if (choice === 'b') {
+        document.getElementById('l3s3-solve').classList.remove('hidden');
+        showSuccess('hint-l3s3', '列式正確！因為 (x + 2) 是因式，所以 f(−2) = 0。');
+      } else {
+        showHint('l3s3_eq', 'hint-l3s3', 3, [
+          '先令除式 x + 2 = 0 得出 x = −2；因式代表餘數為 0。',
+          '因此應該是 f([ __ ]) = 0。',
+          '正確列式是 f(−2) = 0，請點選 f(−2) = 0。'
+        ]);
+      }
+    }
+    function checkL3S3Val() {
+      if (isNumEqual(document.getElementById('l3s3-input').value, -1)) {
+        completeCard('l3-step3', 'badge-l3s3');
+        showSuccess('hint-l3s3', '答對了！4k + 4 = 0 ⇒ k = −1。');
+        unlockLevel(4);
+        document.getElementById('l3-complete-bar').classList.remove('hidden');
+      } else {
+        showHint('l3s3_v', 'hint-l3s3', 3, [
+          '−8 與 +8 互相抵消，剩下 4k + 4 = 0。',
+          '4k = −4 ⇒ k = [ __ ]。',
+          '完整示範：k = −4 ÷ 4 = −1，請輸入 -1。'
+        ]);
+      }
+    }
+
+    // ==========================================
+    // DSE 特區邏輯
+    // ==========================================
+    function checkDSE1Tool(c) {
+      if (c === 'b') {
+        document.getElementById('dse-hl-1').classList.add('bg-amber-400/30', 'text-amber-200');
+        document.getElementById('dse1-calc').classList.remove('hidden');
+        showSuccess('hint-dse1', '思路正確！「整除」即使用因式定理 f(2) = 0。');
+      } else {
+        showHint('dse1_t', 'hint-dse1', 4, [
+          '「可被 (x − 2) 整除」即餘數為 0，令 x − 2 = 0 得 x = 2。',
+          '應該用因式定理列出 f([ __ ]) = 0。',
+          '請選擇 B. 因式定理：f(2) = 0。'
+        ]);
+      }
+    }
+    function checkDSE1Calc() {
+      if (isNumEqual(document.getElementById('dse1-input').value, -20)) {
+        completeCard('dse-step1', 'badge-dse1');
+        showSuccess('hint-dse1', '正確！得到方程 (1)：2a + b = −20。');
+        unlockCard('dse-step2', 'badge-dse2', null);
+      } else {
+        showHint('dse1_c', 'hint-dse1', 4, [
+          '16 + 4 = 20，把 20 移項到右邊會變成負數。',
+          '2a + b = 0 − 20 = [ __ ]。',
+          '答案是 −20，請輸入 -20。'
+        ]);
+      }
+    }
+    function checkDSE2Tool(c) {
+      if (c === 'a') {
+        document.getElementById('dse-hl-2').classList.add('bg-sky-400/30', 'text-sky-200');
+        document.getElementById('dse2-calc').classList.remove('hidden');
+        showSuccess('hint-dse2', '思路正確！除以 (x + 1) 餘數為 18 即 f(−1) = 18。');
+      } else {
+        showHint('dse2_t', 'hint-dse2', 4, [
+          '有餘數 18 代表用餘式定理；令 x + 1 = 0 得 x = −1。',
+          '列式為 f([ __ ]) = 18。',
+          '請選擇 A. 餘式定理：f(−1) = 18。'
+        ]);
+      }
+    }
+    function checkDSE2Calc() {
+      if (isNumEqual(document.getElementById('dse2-input').value, 19)) {
+        completeCard('dse-step2', 'badge-dse2');
+        showSuccess('hint-dse2', '正確！得到方程 (2)：−a + b = 19。');
+        unlockCard('dse-step3', 'badge-dse3', null);
+      } else {
+        showHint('dse2_c', 'hint-dse2', 4, [
+          '−1 − a + b = 18，將 −1 移到右邊變成 +1。',
+          '−a + b = 18 + 1 = [ __ ]。',
+          '答案是 19，請輸入 19。'
+        ]);
+      }
+    }
+    function checkDSE3() {
+      const aOk = isNumEqual(document.getElementById('dse3-a').value, -13);
+      const bOk = isNumEqual(document.getElementById('dse3-b').value, 6);
+      if (aOk && bOk) {
+        completeCard('dse-step3', 'badge-dse3');
+        showSuccess('hint-dse3', '完全正確！a = −13，b = 6。');
+        unlockCard('dse-step4', 'badge-dse4', null);
+      } else {
+        showHint('dse3', 'hint-dse3', 4, [
+          '(1) − (2)：(2a + b) − (−a + b) = −20 − 19 ⇒ 3a = −39。',
+          '求出 a = [ __ ]，再代入 −a + b = 19 求 b。',
+          '完整示範：a = −13，b = 19 + (−13) = 6。請輸入 -13 與 6。'
+        ]);
+      }
+    }
+    function checkDSE4Tool(c) {
+      if (c === 'b') {
+        document.getElementById('dse4-calc').classList.remove('hidden');
+        showSuccess('hint-dse4', '思路正確！用長除法降次，把三次多項式寫成 (x − 2) × 二次商式。');
+      } else {
+        showHint('dse4_t', 'hint-dse4', 4, [
+          '三次方程不能直接用二次公式，必須利用已知因式 (x − 2) 把次方降到二次。',
+          '最直接方法是使用 [ __ ] 找出二次商式。',
+          '請選擇 B. 用長除法除以 (x − 2) 找二次商式。'
+        ]);
+      }
+    }
+    function checkDSE4Calc() {
+      const c2 = isNumEqual(document.getElementById('dse4-c2').value, 2);
+      const c1 = isNumEqual(document.getElementById('dse4-c1').value, 5);
+      const c0 = isNumEqual(document.getElementById('dse4-c0').value, -3);
+      if (c2 && c1 && c0) {
+        completeCard('dse-step4', 'badge-dse4');
+        showSuccess('hint-dse4', '正確！商式 Q(x) = 2x² + 5x − 3。');
+        unlockCard('dse-step5', 'badge-dse5', null);
+      } else {
+        showHint('dse4_c', 'hint-dse4', 4, [
+          '檢查最高項 2x³ ÷ x = 2x²，常數項 6 ÷ (−2) = −3。',
+          '商式為 [2]x² + [ __ ]x + [−3]。',
+          '完整商式是 2x² + 5x − 3，係數依次輸入 2、5、-3。'
+        ]);
+      }
+    }
+    function checkDSE5(c) {
+      if (c === 'ok') {
+        completeCard('dse-step5', 'badge-dse5');
+        showSuccess('hint-dse5', '恭喜！你已完整攻克 HKDSE 級別混合題型！');
+        unlockLevel(5);
+        document.getElementById('l4-complete-bar').classList.remove('hidden');
+      } else {
+        showHint('dse5', 'hint-dse5', 4, [
+          '令每一個括號等於 0：x − 2 = 0、2x − 1 = 0、x + 3 = 0。',
+          '解得 x = 2、x = [ __ ]、x = −3。',
+          '三個根分別是 2、1/2、−3，請選擇 x = 2, 1/2, −3。'
+        ]);
+      }
+    }
+
+    // ==========================================
+    // 預習完成憑證渲染
+    // ==========================================
+    function renderTicket() {
+      document.getElementById('ticket-class').textContent = state.student.cls || '未填寫';
+      document.getElementById('ticket-no').textContent = state.student.no || '未填寫';
+      document.getElementById('ticket-name').textContent = state.student.name || '未填寫';
+      const now = new Date();
+      document.getElementById('ticket-time').textContent = now.toLocaleString('zh-HK', { hour12: false });
+      document.getElementById('ticket-total-hints').textContent = `${state.totalHints} 次`;
+      document.getElementById('ticket-h-l1').textContent = `${state.levelHints[1]} 次提示`;
+      document.getElementById('ticket-h-l2').textContent = `${state.levelHints[2]} 次提示`;
+      document.getElementById('ticket-h-l3').textContent = `${state.levelHints[3]} 次提示`;
+      document.getElementById('ticket-h-l4').textContent = `${state.levelHints[4]} 次提示`;
+
+      const names = { 1: 'Level 1 長除法', 2: 'Level 2 餘式定理', 3: 'Level 3 因式定理', 4: 'DSE 特區' };
+      let maxLv = 1, maxVal = 0;
+      for (let i = 1; i <= 4; i++) {
+        if (state.levelHints[i] > maxVal) {
+          maxVal = state.levelHints[i];
+          maxLv = i;
+        }
+      }
+      const focus = document.getElementById('ticket-focus-area');
+      if (maxVal === 0) {
+        focus.textContent = '重點回顧：表現出色，所有關卡一次通過！';
+      } else {
+        focus.textContent = `重點回顧：你在「${names[maxLv]}」使用了最多提示（${maxVal} 次），建議上課時特別留意該部分！`;
+      }
+    }
+  </script>
+</body>
+</html>
